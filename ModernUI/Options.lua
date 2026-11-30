@@ -26,7 +26,7 @@ local MODULE_LABELS = {
 }
 
 local optFrame = CreateFrame("Frame", "ModernUI_OptionsFrame", UIParent)
-optFrame:SetSize(440, 548)
+optFrame:SetSize(440, 570)
 optFrame:SetPoint("CENTER")
 optFrame:SetFrameStrata("DIALOG")
 optFrame:SetMovable(true)

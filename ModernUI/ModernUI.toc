@@ -2,7 +2,7 @@
 ## Title: |cff66ccffModernUI|r
 ## Notes: Ventana de personaje unificada con equipo, mascotas, monturas y recetas.
 ## Author: Custom
-## Version: 3.6
+## Version: 3.6.1
 ## SavedVariables: ModernCharacterUI_GlobalDB, ModernUI_GuildCache
 ## SavedVariablesPerCharacter: ModernCharacterUI_RecipesDB
 
@@ -70,3 +70,4 @@ Modulos\Tab_Vendors_Bar.lua
 Modulos\Tab_Vendors.lua
 Modulos\Tab_Tooltips.lua
 Modulos\Tab_Trade.lua
+Modulos\Tab_Phasing.lua

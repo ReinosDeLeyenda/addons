@@ -1,6 +1,6 @@
 local addonName, NS = ...
 
-NS.VERSION = GetAddOnMetadata(addonName, "Version") or "3.6"
+NS.VERSION = GetAddOnMetadata(addonName, "Version") or "3.6.1"
 NS.latestVersion = NS.VERSION
 NS.versionOutdated = false
 NS.versionNotified = false
@@ -43,6 +43,7 @@ NS.MODULES_LIST = {
     { id = "Vendors",      init = "InitVendorsTheme" },
     { id = "Tooltips",     init = "InitTooltipsTheme" },
     { id = "Trade",        init = "InitTradeTheme" },
+    { id = "Phasing",      init = "InitPhasingTracker" },
 }
 
 function NS.IsModuleEnabled(modId)
