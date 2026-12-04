@@ -30,11 +30,36 @@ local spellAreaIDs = {
     [59087]=true,[60027]=true,[60028]=true,[60194]=true,[60197]=true,
     [60778]=true,[60922]=true,[60943]=true,[60963]=true,[61209]=true,
     [64373]=true,[64576]=true,[66523]=true,[66855]=true,[67471]=true,
-    [68085]=true,[68132]=true,[68719]=true,[68720]=true,[69127]=true,
+    [68085]=true,[68132]=true,[68719]=true,[68720]=true,
     [70056]=true,[70057]=true,[70193]=true,[71313]=true,[71314]=true,
     [72293]=true,[73001]=true,[74092]=true,[74276]=true,[74310]=true,
     [74410]=true,[74411]=true,[74982]=true,[75434]=true
 }
+
+-- Hechizos que solo aplican cambio de fase en Conquista del Invierno (MapID 4197 / 502)
+local wintergraspSpells = {
+    [57940] = true,
+    [58045] = true,
+}
+
+local function IsInWintergrasp()
+    local mapID = GetCurrentMapAreaID()
+    -- 502 es el MapID interno de Conquista del Invierno en WotLK 3.3.5a (4197 es AreaID)
+    if mapID == 502 or GetRealZoneText() == "Wintergrasp" or GetRealZoneText() == "Conquista del Invierno" then
+        return true
+    end
+    return false
+end
+
+local function IsValidPhaseSpell(id)
+    if not spellAreaIDs[id] then
+        return false
+    end
+    if wintergraspSpells[id] and not IsInWintergrasp() then
+        return false
+    end
+    return true
+end
 
 function NS.InitPhasingTracker()
     local frame = CreateFrame("Frame", "ModernUI_PhasingFrame", UIParent)
@@ -82,7 +107,7 @@ function NS.InitPhasingTracker()
         for i = 1, 40 do
             local nombre, _, _, _, _, _, _, _, _, _, id = UnitBuff("player", i)
             if not id then break end
-            if spellAreaIDs[id] then
+            if IsValidPhaseSpell(id) then
                 table.insert(activas, string.format("|cff7dd3fc%s|r |cff99d6ff[%d]|r", nombre, id))
             end
         end
@@ -90,7 +115,7 @@ function NS.InitPhasingTracker()
         for i = 1, 40 do
             local nombre, _, _, _, _, _, _, _, _, _, id = UnitDebuff("player", i)
             if not id then break end
-            if spellAreaIDs[id] then
+            if IsValidPhaseSpell(id) then
                 table.insert(activas, string.format("|cffff7777%s|r |cff99d6ff[%d]|r", nombre, id))
             end
         end
@@ -99,9 +124,9 @@ function NS.InitPhasingTracker()
             text:SetText("|cffbae6fdFase Activa:|r\n" .. table.concat(activas, "\n"))
             frame:SetHeight(math.max(36, text:GetStringHeight() + 16))
             frame:SetWidth(math.max(150, text:GetStringWidth() + 24))
+            frame:Show()
         else
-            text:SetText("|cffbae6fdFase:|r Normal / Base")
-            frame:SetSize(145, 30)
+            frame:Hide()
         end
     end
 
@@ -120,9 +145,12 @@ function NS.InitPhasingTracker()
 
     frame:RegisterEvent("PLAYER_ENTERING_WORLD")
     frame:RegisterEvent("UNIT_AURA")
+    frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
     frame:SetScript("OnEvent", function(self, event, unit)
         if event == "PLAYER_ENTERING_WORLD" then
             RestorePosition()
+            UpdatePhaseDisplay()
+        elseif event == "ZONE_CHANGED_NEW_AREA" then
             UpdatePhaseDisplay()
         elseif unit == "player" then
             UpdatePhaseDisplay()
