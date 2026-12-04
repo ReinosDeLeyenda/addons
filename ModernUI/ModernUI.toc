@@ -2,7 +2,7 @@
 ## Title: |cff66ccffModernUI|r
 ## Notes: Ventana de personaje unificada con equipo, mascotas, monturas y recetas.
 ## Author: Custom
-## Version: 3.6.1
+## Version: 3.6.2
 ## SavedVariables: ModernCharacterUI_GlobalDB, ModernUI_GuildCache
 ## SavedVariablesPerCharacter: ModernCharacterUI_RecipesDB
 

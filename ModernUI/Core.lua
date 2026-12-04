@@ -1,6 +1,6 @@
 local addonName, NS = ...
 
-NS.VERSION = GetAddOnMetadata(addonName, "Version") or "3.6.1"
+NS.VERSION = GetAddOnMetadata(addonName, "Version") or "3.6.2"
 NS.latestVersion = NS.VERSION
 NS.versionOutdated = false
 NS.versionNotified = false
