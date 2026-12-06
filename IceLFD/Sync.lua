@@ -131,7 +131,7 @@ addon.WOTLK_DUNGEON_ACHIEVEMENTS = {
     { 487,  498,  "El Oculus" },
     { 488,  499,  "Pináculo de Utgarde" },
     { 479,  500,  "La Matanza de Stratholme" },
-    { 4296, 4298, "Prueba del Campeón" },
+    { 4296, 4298, "Prueba del Campeón", true },
     { 4516, 4519, "La Forja de Almas" },
     { 4517, 4520, "Foso de Saron" },
     { 4518, 4521, "Cámaras de Reflexión" },
@@ -141,15 +141,23 @@ function addon.GetLocalDungeonProgress()
     if not GetAchievementInfo then return -1, -1 end
     local completed = 0
     local mask = 0
-    local total = #addon.WOTLK_DUNGEON_ACHIEVEMENTS
+    local total = 0
 
     for idx, entry in ipairs(addon.WOTLK_DUNGEON_ACHIEVEMENTS) do
-        local normalId, heroicId = entry[1], entry[2]
+        local normalId, heroicId, _, isIgnored = entry[1], entry[2], entry[3], entry[4]
         local _, _, _, normDone = GetAchievementInfo(normalId)
         local _, _, _, heroDone = GetAchievementInfo(heroicId)
-        if normDone or heroDone then
-            completed = completed + 1
+        local isDone = (normDone or heroDone)
+
+        if isDone then
             mask = bit.bor(mask, bit.lshift(1, idx - 1))
+        end
+
+        if not isIgnored then
+            total = total + 1
+            if isDone then
+                completed = completed + 1
+            end
         end
     end
 

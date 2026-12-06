@@ -262,12 +262,28 @@ function addon.UpdateDungeonPctBadge(badge, pct, mask)
         return
     end
 
-    badge.currentPct = pct
+    local effectivePct = pct
+    if mask and mask >= 0 and addon.WOTLK_DUNGEON_ACHIEVEMENTS then
+        local validTotal, validDone = 0, 0
+        for idx, entry in ipairs(addon.WOTLK_DUNGEON_ACHIEVEMENTS) do
+            if not entry[4] then
+                validTotal = validTotal + 1
+                if bit.band(mask, bit.lshift(1, idx - 1)) ~= 0 then
+                    validDone = validDone + 1
+                end
+            end
+        end
+        if validTotal > 0 then
+            effectivePct = math.floor((validDone / validTotal) * 100)
+        end
+    end
+
+    badge.currentPct = effectivePct
     badge.currentMask = mask
-    badge.text:SetText(pct .. "%")
-    if pct < 33 then
+    badge.text:SetText(effectivePct .. "%")
+    if effectivePct < 33 then
         badge.bg:SetTexture(0.85, 0.12, 0.12, 0.92)
-    elseif pct < 66 then
+    elseif effectivePct < 66 then
         badge.bg:SetTexture(0.90, 0.75, 0.10, 0.92)
     else
         badge.bg:SetTexture(0.15, 0.75, 0.20, 0.92)

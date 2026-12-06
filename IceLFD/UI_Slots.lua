@@ -80,18 +80,37 @@ for i = 1, 4 do
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText("|cff73d2ffMazmorras de Rasganorte Completadas|r")
         if self.currentPct then
-            GameTooltip:AddLine(string.format("Progreso: |cffffffff%d%%|r", self.currentPct), 1, 1, 1)
+            local displayPct = self.currentPct
 
             if self.currentMask and self.currentMask >= 0 and addon.WOTLK_DUNGEON_ACHIEVEMENTS then
-                local showMissing = (self.currentPct >= 50)
+                local validTotal, validDone = 0, 0
+                for idx, entry in ipairs(addon.WOTLK_DUNGEON_ACHIEVEMENTS) do
+                    if not entry[4] then
+                        validTotal = validTotal + 1
+                        if bit.band(self.currentMask, bit.lshift(1, idx - 1)) ~= 0 then
+                            validDone = validDone + 1
+                        end
+                    end
+                end
+                if validTotal > 0 then
+                    displayPct = math.floor((validDone / validTotal) * 100)
+                end
+            end
+
+            GameTooltip:AddLine(string.format("Progreso: |cffffffff%d%%|r", displayPct), 1, 1, 1)
+
+            if self.currentMask and self.currentMask >= 0 and addon.WOTLK_DUNGEON_ACHIEVEMENTS then
+                local showMissing = (displayPct >= 50)
                 local list = {}
 
                 for idx, entry in ipairs(addon.WOTLK_DUNGEON_ACHIEVEMENTS) do
-                    local isDone = bit.band(self.currentMask, bit.lshift(1, idx - 1)) ~= 0
-                    if (showMissing and not isDone) or (not showMissing and isDone) then
-                        local _, achName = GetAchievementInfo(entry[1])
-                        local cleanName = achName and string.gsub(achName, "^.-:%s*", "") or entry[3]
-                        table.insert(list, cleanName)
+                    if not entry[4] then
+                        local isDone = bit.band(self.currentMask, bit.lshift(1, idx - 1)) ~= 0
+                        if (showMissing and not isDone) or (not showMissing and isDone) then
+                            local _, achName = GetAchievementInfo(entry[1])
+                            local cleanName = achName and string.gsub(achName, "^.-:%s*", "") or entry[3]
+                            table.insert(list, cleanName)
+                        end
                     end
                 end
 
