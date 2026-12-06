@@ -3,8 +3,9 @@ local mainUI = NS.mainUI
 
 local missingCompanionsList = {}
 local missingRows = {}
-local MISSING_VISIBLE_ROWS = 9
+local MISSING_VISIBLE_ROWS = 8
 local ROW_HEIGHT = 34
+local currentSearchQuery = ""
 
 local missingDivider = mainUI:CreateTexture(nil, "ARTWORK")
 missingDivider:SetTexture(0.45, 0.80, 1.0, 0.35)
@@ -22,8 +23,47 @@ local missingTitle = missingContainer:CreateFontString(nil, "OVERLAY", "GameFont
 missingTitle:SetPoint("TOPLEFT", missingContainer, "TOPLEFT", 2, 0)
 missingTitle:SetText("|cffb3e5fcNo Aprendidas|r")
 
+-- Barra de búsqueda por nombre, zona u origen
+local searchBox = CreateFrame("EditBox", "ModernCharacterMissingPetsSearch", missingContainer)
+searchBox:SetHeight(20)
+searchBox:SetPoint("TOPLEFT", missingTitle, "BOTTOMLEFT", 0, -6)
+searchBox:SetPoint("TOPRIGHT", missingContainer, "TOPRIGHT", -24, -24)
+searchBox:SetAutoFocus(false)
+searchBox:SetFontObject("GameFontHighlightSmall")
+searchBox:SetTextInsets(6, 18, 0, 0)
+searchBox:SetBackdrop({
+    bgFile = "Interface\\ChatFrame\\ChatFrameBackground",
+    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+    tile = true, tileSize = 16, edgeSize = 10,
+    insets = { left = 2, right = 2, top = 2, bottom = 2 }
+})
+searchBox:SetBackdropColor(0.03, 0.09, 0.18, 0.9)
+searchBox:SetBackdropBorderColor(0.45, 0.80, 1.0, 0.6)
+
+local searchPlaceholder = searchBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+searchPlaceholder:SetPoint("LEFT", searchBox, "LEFT", 6, 0)
+searchPlaceholder:SetText("Buscar zona, origen o nombre...")
+
+local clearBtn = CreateFrame("Button", nil, searchBox)
+clearBtn:SetSize(14, 14)
+clearBtn:SetPoint("RIGHT", searchBox, "RIGHT", -3, 0)
+clearBtn:Hide()
+
+local clearTex = clearBtn:CreateTexture(nil, "ARTWORK")
+clearTex:SetAllPoints()
+clearTex:SetTexture("Interface\\FriendsFrame\\ClearBroadcastIcon")
+clearTex:SetAlpha(0.8)
+
+clearBtn:SetScript("OnClick", function()
+    searchBox:SetText("")
+    searchBox:ClearFocus()
+end)
+
+searchBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+searchBox:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+
 local missingScroll = CreateFrame("ScrollFrame", "ModernCharacterMissingPetsScroll", missingContainer, "FauxScrollFrameTemplate")
-missingScroll:SetPoint("TOPLEFT", missingTitle, "BOTTOMLEFT", 0, -8)
+missingScroll:SetPoint("TOPLEFT", searchBox, "BOTTOMLEFT", 0, -6)
 missingScroll:SetPoint("BOTTOMRIGHT", missingContainer, "BOTTOMRIGHT", -22, 18)
 
 local missingFooter = missingContainer:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -90,6 +130,22 @@ local function RenderMissingScroll()
     end
 end
 
+local function MatchesSearch(item, query)
+    if query == "" then return true end
+    local nameLower = string.lower(item.name or "")
+    if string.find(nameLower, query, 1, true) then return true end
+
+    local sourceLower = string.lower(item.source or "")
+    if string.find(sourceLower, query, 1, true) then return true end
+
+    if item.zone then
+        local zoneLower = string.lower(item.zone)
+        if string.find(zoneLower, query, 1, true) then return true end
+    end
+
+    return false
+end
+
 function NS.RefreshMissingCompanionsList()
     if not missingContainer:IsVisible() then return end
     wipe(missingCompanionsList)
@@ -101,15 +157,42 @@ function NS.RefreshMissingCompanionsList()
         if spellID then ownedSpells[spellID] = true end
     end
 
+    local totalMissing = 0
     local catalog = (NS.GetCompanionCatalog and NS.GetCompanionCatalog(mode)) or {}
     for _, item in ipairs(catalog) do
-        if not ownedSpells[item.spellID] then table.insert(missingCompanionsList, item) end
+        if not ownedSpells[item.spellID] then
+            totalMissing = totalMissing + 1
+            if MatchesSearch(item, currentSearchQuery) then
+                table.insert(missingCompanionsList, item)
+            end
+        end
     end
 
     local label = (mode == "MOUNT") and "Monturas faltantes: " or "Mascotas faltantes: "
-    missingFooter:SetText(label .. "|cffffffff" .. #missingCompanionsList .. "|r")
+    if currentSearchQuery ~= "" then
+        missingFooter:SetText(string.format("%s|cffffffff%d|r / %d", label, #missingCompanionsList, totalMissing))
+    else
+        missingFooter:SetText(label .. "|cffffffff" .. totalMissing .. "|r")
+    end
     RenderMissingScroll()
 end
+
+searchBox:SetScript("OnTextChanged", function(self)
+    local text = self:GetText() or ""
+    text = string.gsub(text, "^%s*(.-)%s*$", "%1")
+    currentSearchQuery = string.lower(text)
+    if currentSearchQuery == "" then
+        searchPlaceholder:Show()
+        clearBtn:Hide()
+    else
+        searchPlaceholder:Hide()
+        clearBtn:Show()
+    end
+    if missingScroll then
+        FauxScrollFrame_SetOffset(missingScroll, 0)
+    end
+    NS.RefreshMissingCompanionsList()
+end)
 
 function NS.SetPetsExtraPanelVisible(visible)
     local isCombatPet = PetPaperDollFramePetFrame and PetPaperDollFramePetFrame:IsShown()
